@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emberfall Tactics — 余烬战棋</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="brand"><span class="brand-mark">◆</span><span id="brand-name">EMBERFALL TACTICS</span><span class="brand-sub" id="brand-sub">余烬战棋</span></div>
+    <nav id="topnav"></nav>
+    <div id="topmeta"></div>
+  </header>
+  <main id="stage">
+    <section id="screen-title" class="screen"></section>
+    <section id="screen-campaign" class="screen hidden"></section>
+    <section id="screen-deploy" class="screen hidden"></section>
+    <section id="screen-battle" class="screen hidden">
+      <div id="battle-wrap">
+        <div id="board-col">
+          <div id="battle-head"></div>
+          <div id="board-holder">
+            <canvas id="board" width="812" height="638"></canvas>
+            <div id="floaters"></div>
+            <div id="phase-banner" class="hidden"></div>
+          </div>
+          <div id="battle-foot"></div>
+        </div>
+        <aside id="side-panel"></aside>
+      </div>
+    </section>
+    <section id="screen-codex" class="screen hidden"></section>
+    <section id="screen-achievements" class="screen hidden"></section>
+    <section id="screen-settings" class="screen hidden"></section>
+    <section id="screen-help" class="screen hidden"></section>
+  </main>
+  <div id="modal-root"></div>
+  <div id="toast-root"></div>
+</div>
+<script src="data.js"></script>
+<script src="audio.js"></script>
+<script src="engine.js"></script>
+<script src="ai.js"></script>
+<script src="render.js"></script>
+<script src="ui.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
