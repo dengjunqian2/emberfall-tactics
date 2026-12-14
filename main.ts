@@ -10,10 +10,16 @@
 // cover, height advantage, weather and status effects. A 4-chapter ×
 // 5-stage campaign with star ratings and four bosses, plus skirmish,
 // endless defense, daily challenge and arena modes; 18 enemy types,
-// 24 equipment pieces, 18 achievements, codex, level-up boons, bilingual
+// 24 equipment pieces, 21 achievements, codex, level-up boons, bilingual
 // EN/中文 UI, procedural WebAudio music/SFX and localStorage saves.
-// Screenshots: 1-battle (movement range + attack reticle + unit panel),
-// 2-skill (fireball area preview), 3-campaign (chapter map + stars),
+// v2 adds: escort-NPC objectives (one per chapter, exit gate, NPC death
+// loses), level-3 promotion into 16 specialisation branches (fifth
+// skill each), a gold shop (consumables usable in battle, equipment
+// buy/sell, training), named active skills for all 18 enemy types with
+// intent telegraphs, and a fixed title backdrop (no cropped units).
+// Screenshots: 1-battle (escort objective + movement range + reticle +
+// promoted hero panel + items), 2-skill (fireball area preview),
+// 3-campaign (chapter map + escort stage detail),
 // 4-title (animated battlefield backdrop + mode menu).
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
