@@ -229,3 +229,46 @@ table.rules th{color:var(--gold); background:#1f180f;}
   box-shadow:0 10px 30px rgba(0,0,0,.6); animation:toastIn .25s ease-out;}
 @keyframes toastIn{from{opacity:0; transform:translateY(10px)} to{opacity:1}}
 @media (max-width:1180px){ #battle-wrap{flex-direction:column;} .deploy-grid{grid-template-columns:repeat(2,1fr);} }
+
+/* ---------- v2: escort / intent / items / promotion / shop ---------- */
+.intent-line{font-size:12.5px;color:#e8c9f5;margin-top:8px;line-height:1.55;}
+.intent-line.dim{color:var(--dim);}
+.objective-card{font-size:13px;color:var(--muted);line-height:1.6;}
+.objective-card b{color:var(--gold);}
+.obj-bar{height:8px;background:#171008;border:1px solid var(--line);border-radius:5px;overflow:hidden;margin:7px 0 2px;}
+.obj-bar i{display:block;height:100%;background:linear-gradient(90deg,#4da34d,#8fe38f);transition:width .35s;}
+.items-card .item-row{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px;}
+.item-btn .ab-name{font-size:12.5px;}
+.promo-line{font-size:12.5px;color:var(--gold);font-weight:700;margin-top:8px;}
+.promo-line.dim{color:var(--dim);font-weight:400;}
+.promo-btn{margin-top:8px;width:100%;}
+.promo-choices{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:16px;}
+.promo-card{text-align:left;}
+.promo-card .lc-icon{font-size:30px;}
+.promo-mods{color:var(--gold);font-weight:800;font-size:13px;margin:7px 0 4px;}
+.shop-head{color:var(--gold);font-size:17px;margin:20px 0 11px;letter-spacing:1px;}
+.shop-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+.shop-card{display:flex;flex-direction:column;}
+.shop-card p{flex:1;}
+.shop-buy{margin-top:10px;width:100%;}
+.shop-buy + .shop-buy{margin-top:7px;}
+.xp-bar{height:7px;background:#171008;border:1px solid var(--line);border-radius:4px;overflow:hidden;margin:8px 0 2px;}
+.xp-bar i{display:block;height:100%;background:linear-gradient(90deg,#7a4fa3,#cdb2ee);}
+@media (max-width:1180px){ .shop-grid{grid-template-columns:repeat(2,1fr);} }
+/* layout guards: long objective text must never push the side panel out */
+#board-col{width:812px;max-width:812px;}
+#battle-head .objective-line{flex:1 1 200px;min-width:0;}
+#topbar{gap:12px;}
+#topnav{gap:3px;flex-wrap:nowrap;}
+.nav-btn{padding:6px 8px;font-size:13px;white-space:nowrap;}
+#brand-name{letter-spacing:1.6px;font-size:16px;}
+/* compact battle chrome so head/foot/panel fit a 900px viewport */
+#topmeta{gap:10px;font-size:12.5px;}
+.brand-sub{letter-spacing:2px;}
+#battle-head{gap:9px;padding-bottom:8px;}
+#battle-head .bh-title{font-size:17px;white-space:nowrap;}
+.unit-card{padding:10px 12px;}
+.uc-stat{padding:3px 4px;}
+.action-btn{padding:6px 9px;}
+.action-btn .ab-desc{font-size:10.5px;}
+#side-panel{gap:9px;}

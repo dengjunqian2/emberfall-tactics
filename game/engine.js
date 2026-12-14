@@ -84,13 +84,18 @@ let unitSeq = 1;
 function makeHero(classId, save, x, y) {
   const c = CLASS_BY_ID[classId];
   const prog = (save && save.heroes[classId]) || { level:1, xp:0, boons:{}, equip:{ weapon:null, armor:null, trinket:null } };
+  const promo = promotionOf(classId, prog.promotion);
   const u = {
-    uid: unitSeq++, side:'player', kind:'hero', classId, icon:c.icon, color:c.color,
-    name:c.hero, className:c.name, x, y, level:prog.level,
+    uid: unitSeq++, side:'player', kind:'hero', classId, icon: promo ? promo.icon : c.icon, color:c.color,
+    name:c.hero, className: promo ? promo.name : c.name, promotion: promo ? promo.id : null,
+    x, y, level:prog.level,
     maxHp:c.hp, atk:c.atk, def:c.def, spd:c.spd, mov:c.mov, rng:c.rng, hit:c.hit, crit:c.crit,
-    skills:c.skills, passive:c.passive, statuses:{}, cooldowns:{},
+    skills: promo ? c.skills.concat([promo.skill]) : c.skills, passive:c.passive, statuses:{}, cooldowns:{},
     moved:false, acted:false, alive:true, kills:0, damageDealt:0, facing:1,
   };
+  if (promo) for (const [k, v] of Object.entries(promo.mods)) {
+    if (k === 'hp') u.maxHp += v; else u[k] = (u[k] || 0) + v;
+  }
   // level growth + chosen boons
   const lv = prog.level - 1;
   u.maxHp += lv * 4; u.atk += Math.floor(lv * 1.2); u.def += Math.floor(lv / 2);
@@ -117,6 +122,7 @@ function makeEnemy(enemyId, x, y, scale) {
     mov:e.mov, rng:e.rng, hit:e.hit, crit:e.crit, xp:e.xp, gold:e.gold,
     undead:!!e.undead, flying:!!e.flying, summoner:!!e.summoner, healer:!!e.healer, regen:e.regen || 0,
     boss:!!e.boss, statuses:{}, cooldowns:{}, moved:false, acted:false, alive:true,
+    skills: ENEMY_SKILLS[enemyId] || [], intent:null,
     kills:0, damageDealt:0, facing:-1, phase:0,
   };
   u.hp = u.maxHp;
@@ -128,6 +134,19 @@ function makeGolem(owner, x, y) {
     maxHp:34 + owner.level * 3, hp:34 + owner.level * 3, atk:11, def:5, spd:5, mov:4, rng:1,
     hit:0.85, crit:0.05, skills:[], statuses:{}, cooldowns:{}, moved:false, acted:false,
     alive:true, kills:0, damageDealt:0, facing:1 };
+}
+
+/* Escort NPC: player-controlled, cannot attack. Reach an exit tile to
+   win the escort objective; if the NPC falls the battle is lost.     */
+function makeNpc(spec, x, y) {
+  return { uid: unitSeq++, side:'player', kind:'npc', classId:'npc',
+    icon: spec.icon || '♪', color: spec.color || '#c9a13c',
+    name: spec.name, className:{en:'Escort — move to the green exit',zh:'护送对象 — 移动到绿色出口'},
+    x, y, level:1, maxHp: spec.hp || 32, hp: spec.hp || 32,
+    atk:0, def:3, spd:6, mov:5, rng:0, hit:0, crit:0,
+    skills:[], passive:{en:'Cannot attack. Enemies hunt the escort first — screen them with heroes.',zh:'无法攻击。敌人会优先猎杀护送对象——用英雄掩护。'},
+    statuses:{}, cooldowns:{}, moved:false, acted:false, alive:true,
+    kills:0, damageDealt:0, facing:1 };
 }
 
 /* ---------- battle state ---------- */
@@ -149,6 +168,21 @@ function createBattle(opts) {
     const [x, y] = spots[i * 2] || [1, 1 + i];
     battle.units.push(makeHero(classId, opts.save, x, y));
   });
+  if (opts.objective === 'escort' && opts.escort) {
+    // exit gate: three green tiles on the east edge, always passable
+    battle.exitTiles = [];
+    for (const ey of [4, 5, 6]) {
+      const t = battle.tiles[ey][BOARD_W - 1];
+      t.terrain = 'village'; t.objective = false; t.exit = true;
+      battle.exitTiles.push({ x: BOARD_W - 1, y: ey });
+    }
+    // NPC starts behind the hero line on a free tile
+    const npcSpot = [[0,5],[0,4],[0,6],[1,5],[0,3],[0,7]]
+      .find(([x, y]) => !battle.units.some(u => u.x === x && u.y === y)) || [0, 5];
+    const npc = makeNpc(opts.escort, npcSpot[0], npcSpot[1]);
+    battle.units.push(npc);
+    battle.escortUid = npc.uid;
+  }
   placeEnemies(battle, opts.foes, opts.scale || 1);
   return battle;
 }
@@ -389,6 +423,13 @@ function checkBattleEnd(battle) {
   if (battle.over) return battle.result;
   const heroes = aliveUnits(battle, 'player').filter(u => u.kind === 'hero');
   const foes = aliveUnits(battle, 'enemy');
+  if (battle.objective === 'escort') {
+    const npc = battle.units.find(u => u.uid === battle.escortUid);
+    if (!npc || !npc.alive) { battle.over = true; battle.result = 'defeat'; return 'defeat'; }
+    if ((battle.exitTiles || []).some(t => t.x === npc.x && t.y === npc.y)) {
+      battle.over = true; battle.result = 'victory'; return 'victory';
+    }
+  }
   if (heroes.length === 0) { battle.over = true; battle.result = 'defeat'; return 'defeat'; }
   if (battle.objective === 'boss') {
     const bossAlive = foes.some(u => u.boss || u.summoner && battle.stageId === 'c2s4');
@@ -398,7 +439,7 @@ function checkBattleEnd(battle) {
       if (hadBoss) { battle.over = true; battle.result = 'victory'; return 'victory'; }
     }
   }
-  if (foes.length === 0 && battle.objective !== 'hold') {
+  if (foes.length === 0 && battle.objective !== 'hold' && battle.objective !== 'escort') {
     battle.over = true; battle.result = 'victory'; return 'victory';
   }
   if (battle.objective === 'hold' && battle.turn > battle.holdTurns) {

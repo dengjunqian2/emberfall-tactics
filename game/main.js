@@ -7,15 +7,16 @@ const SAVE_KEY = 'emberfall-tactics-save-v1';
 function defaultSave() {
   const heroes = {};
   for (const c of CLASSES)
-    heroes[c.id] = { level:1, xp:0, boons:{}, equip:{ weapon:null, armor:null, trinket:null } };
+    heroes[c.id] = { level:1, xp:0, boons:{}, promotion:null, equip:{ weapon:null, armor:null, trinket:null } };
   heroes.knight.equip.weapon = 'w1'; heroes.knight.equip.armor = 'a2';
   heroes.sword.equip.weapon = 'w2'; heroes.archer.equip.weapon = 'w3';
   heroes.cleric.equip.trinket = 't3'; heroes.rogue.equip.trinket = 't2';
   return {
     gold: 120, heroes,
     inventory: ['w1','w2','w3','a1','a2','t2','t3','t1'],
+    consumables: { potion:2, elixir:1, bomb:1, tonic_item:1 },
     cleared: {}, achievements: [], seenEnemies: [],
-    stats: { wins:0, kills:0, crits:0, arenaWins:0, bestWave:0, dailyDone:0 },
+    stats: { wins:0, kills:0, crits:0, arenaWins:0, bestWave:0, dailyDone:0, purchases:0 },
     settings: { lang:'en', difficulty:'normal', volume:0.7, music:true, grid:true, dmg:true, anim:1 },
   };
 }
@@ -25,11 +26,19 @@ function loadSave() {
     if (!raw) return defaultSave();
     const parsed = JSON.parse(raw);
     const base = defaultSave();
-    return Object.assign(base, parsed, {
+    const merged = Object.assign(base, parsed, {
       settings: Object.assign(base.settings, parsed.settings || {}),
       stats: Object.assign(base.stats, parsed.stats || {}),
       heroes: Object.assign(base.heroes, parsed.heroes || {}),
+      consumables: Object.assign(base.consumables, parsed.consumables || {}),
     });
+    for (const c of CLASSES) {           // v1 saves predate promotions
+      const h = merged.heroes[c.id];
+      if (!h.promotion) h.promotion = null;
+      if (!h.boons) h.boons = {};
+      if (!h.equip) h.equip = { weapon:null, armor:null, trinket:null };
+    }
+    return merged;
   } catch (e) { return defaultSave(); }
 }
 function saveGame() {
@@ -77,6 +86,7 @@ function startBattleFromDeploy() {
     mode: G.deployMode, stageId: G.deployStage ? G.deployStage.id : null,
     theme: info.theme, seed, title: { en: info.title, zh: info.title },
     objective, holdTurns, weather: info.weather,
+    escort: (G.deployMode === 'campaign' && G.deployStage) ? G.deployStage.escort : null,
     difficulty: G.save.settings.difficulty,
     squad: G.squad.slice(), foes, scale, save: G.save, reinforce,
     wave: G.deployMode === 'endless' ? 1 : 0,
@@ -92,6 +102,12 @@ function enterBattle() {
   goScreen('battle');
   logLine(T('logStart'), 'lg-turn');
   logLine(T('yourMove'));
+  refreshIntents(G.battle);
+  if (G.battle.objective === 'escort') {
+    const npc = G.battle.units.find(u => u.uid === G.battle.escortUid);
+    logLine('♪ ' + T('escort').replace('{name}', L(npc.name)), 'lg-good');
+    toast('♪ ' + T('escort').replace('{name}', L(npc.name)));
+  }
   if (G.deployStage && G.deployStage.tutorial) logLine('💡 ' + T('tutorial1'), 'lg-good');
   selectUnit(aliveUnits(G.battle, 'player').find(u => u.kind === 'hero'));
   renderBattle();
@@ -102,6 +118,15 @@ function objectiveLabel() {
   if (b.mode === 'endless') return T('wave') + ' ' + b.wave + ' · ' + T('rout');
   if (b.objective === 'hold') return T('hold').replace('{n}', b.holdTurns);
   if (b.objective === 'capture') return T('capture') + ' (' + b.captureProgress + '/3)';
+  if (b.objective === 'escort') {
+    const npc = b.units.find(u => u.uid === b.escortUid);
+    if (npc) {
+      const dist = Math.max(0, (BOARD_W - 1) - npc.x);
+      return (G.save.settings.lang === 'zh' ? '护送 ' : 'Escort ') + L(npc.name) + ' → ' +
+        (G.save.settings.lang === 'zh' ? '出口' : 'exit') + ' · HP ' + npc.hp + '/' + npc.maxHp +
+        ' · ' + dist + (G.save.settings.lang === 'zh' ? ' 格' : ' tiles');
+    }
+  }
   return T(b.objective);
 }
 
@@ -227,6 +252,12 @@ async function handleTileClick(x, y) {
       && G.moveRange && G.moveRange.has(key(x, y))) {
     await moveUnitAnimated(sel, pathTo(G.moveRange, x, y), true);
     G.moveRange = null;
+    if (sel.kind === 'npc') {
+      sel.acted = true;
+      if (checkEnd()) return;
+      const next = aliveUnits(b, 'player').find(u => u.kind === 'hero' && !u.acted);
+      if (next) selectUnit(next);
+    }
     if (G.tutorialStep === 0 && G.deployStage && G.deployStage.tutorial) {
       G.tutorialStep = 1; logLine('💡 ' + T('tutorial2'), 'lg-good');
     }
@@ -266,7 +297,7 @@ async function moveUnitAnimated(unit, path, isPlayer) {
   G.busy = false;
   // chest loot
   const t = tileAt(G.battle, unit.x, unit.y);
-  if (t && t.terrain === 'chest' && unit.side === 'player') {
+  if (t && t.terrain === 'chest' && unit.side === 'player' && unit.kind !== 'npc') {
     t.terrain = 'ruins';
     const gold = 30 + ((G.battle.rng() * 50) | 0);
     G.save.gold += gold;
@@ -358,6 +389,10 @@ async function performAttack(attacker, defender, skillDef, opts) {
       crit ? '#ffcf3f' : '#ffb27a', crit ? 22 : 12, 2.4);
     logLine(L(attacker.name) + ' → ' + L(defender.name) + ' · -' + r.dmg +
       (crit ? ' CRIT' : '') + (f.backstab ? ' 🗡' : ''), crit ? 'lg-crit' : '');
+    if (skillDef && skillDef.drain && attacker.alive && r.dmg > 0) {
+      const healed = Math.min(Math.round(r.dmg * skillDef.drain), attacker.maxHp - attacker.hp);
+      if (healed > 0) { attacker.hp += healed; floater(attacker, '+' + healed + ' ✚', 'heal'); }
+    }
     if (skillDef && skillDef.status && defender.alive) {
       applyStatus(defender, skillDef.status, skillDef.statusTurns || 2);
       floater(defender, STATUS[skillDef.status].icon + ' ' + L(STATUS[skillDef.status].name), 'status');
@@ -514,6 +549,7 @@ async function endPlayerTurn() {
     toast('⚠ ' + (G.save.settings.lang === 'zh' ? '敌方增援抵达' : 'Enemy reinforcements'));
     AudioSys.enemyTurn();
   }
+  refreshIntents(b);
   showPhaseBanner(T('playerPhase') + ' · ' + T('turn') + ' ' + b.turn);
   AudioSys.turnStart();
   logLine('— ' + T('turn') + ' ' + b.turn + ' —', 'lg-turn');
@@ -549,6 +585,7 @@ async function runEnemyPhase() {
   const events = [];
   for (const u of aliveUnits(b, 'enemy')) {
     u.moved = false; u.acted = false;
+    for (const k of Object.keys(u.cooldowns)) if (u.cooldowns[k] > 0) u.cooldowns[k]--;
     tickStatuses(b, u, events);
   }
   applyPhaseEvents(events);
@@ -589,13 +626,9 @@ async function runEnemyPhase() {
       }
       if (action.type === 'attack' && action.target.alive && unit.alive
           && manhattan(unit, action.target) <= attackRangeOf(b, unit)) {
-        // enemy flavour skills
-        let skillDef = null;
-        if (unit.enemyId === 'cultist' && b.rng() < 0.4) skillDef = { power: 1.0, status:'fear', statusTurns:2, range:3 };
-        if (unit.enemyId === 'pyrofiend' && b.rng() < 0.45) skillDef = { power: 1.0, status:'burn', statusTurns:2, range:2 };
-        if (unit.enemyId === 'frostwraith' && b.rng() < 0.4) skillDef = { power: 0.9, status:'freeze', statusTurns:1, range:2 };
-        if (unit.enemyId === 'shaman' && b.rng() < 0.4) skillDef = { power: 0.8, status:'poison', statusTurns:3, range:3 };
-        await performAttack(unit, action.target, skillDef);
+        await performAttack(unit, action.target, null);
+      } else if (action.type === 'skill' && unit.alive) {
+        await castEnemySkill(unit, action);
       }
     }
     unit.acted = true;
@@ -604,6 +637,93 @@ async function runEnemyPhase() {
     await wait(170 / G.save.settings.anim);
   }
 }
+/* Enemy active skill execution: named, cooldown-gated, telegraphed by
+   the intent bubble. Shapes reuse skillTiles; damage goes through the
+   same forecast/performAttack path as hero skills.                  */
+async function castEnemySkill(unit, action) {
+  const b = G.battle, s = action.skill;
+  unit.cooldowns[s.id] = s.cd;
+  logLine(s.icon + ' ' + L(unit.name) + ' · ' + L(s.name) +
+    (action.target ? ' → ' + L(action.target.name) : ''), 'lg-bad');
+  floater(unit, s.icon + ' ' + L(s.name), 'status');
+  if (s.kind === 'buff') {
+    AudioSys.debuff();
+    if (s.status) applyStatus(unit, s.status, s.statusTurns || 2, s.shieldAmt || s.selfShield || 0);
+    Render.ring(unit.x * TILE + TILE / 2, unit.y * TILE + TILE / 2, '#cdb2ee');
+    await wait(280 / G.save.settings.anim);
+    return;
+  }
+  if (s.kind === 'heal') {
+    const t = action.target;
+    if (t && t.alive) {
+      const amt = Math.min(s.power, t.maxHp - t.hp);
+      t.hp += amt;
+      floater(t, '+' + amt + ' ✚', 'heal');
+      AudioSys.heal();
+    }
+    await wait(280 / G.save.settings.anim);
+    return;
+  }
+  // damage: anchor tiles on the chosen target (line shapes aim at it)
+  const anchor = (s.shape === 'circle' && s.range <= 1)
+    ? { x: unit.x, y: unit.y } : (action.at || { x: unit.x, y: unit.y });
+  if (manhattan(unit, anchor) > s.range && s.shape !== 'circle') return;
+  const tiles = skillTiles(b, unit, s, anchor.x, anchor.y);
+  const targets = aliveUnits(b, 'player').filter(u => tiles.some(t => t.x === u.x && t.y === u.y));
+  if (!targets.length) return;
+  if (s.id.includes('ember') || s.id.includes('immolate')) { AudioSys.fire(); Render.shake = 5; }
+  else if (s.id.includes('chill') || s.id.includes('winter')) AudioSys.frost();
+  else AudioSys.debuff();
+  for (const t of targets) {
+    Render.burst(t.x * TILE + TILE / 2, t.y * TILE + TILE / 2, '#cdb2ee', 14, 2.2);
+    await performAttack(unit, t, s, { free: true });
+    if (b.over) return;
+  }
+}
+
+/* Battle consumables bought in the shop. Using one is the hero's
+   action for the turn (Swift Tonic instead refreshes movement).     */
+async function useItem(itemId) {
+  const b = G.battle, sel = G.selected;
+  if (!b || !sel || sel.kind !== 'hero' || sel.acted || G.busy || b.phase !== 'player') return;
+  if ((G.save.consumables[itemId] || 0) <= 0) return;
+  const lang = G.save.settings.lang;
+  G.save.consumables[itemId]--;
+  const item = SHOP_ITEM_BY_ID[itemId];
+  logLine(item.icon + ' ' + L(sel.name) + ' · ' + L(item.name), 'lg-good');
+  if (itemId === 'potion') {
+    const amt = Math.min(20, sel.maxHp - sel.hp);
+    sel.hp += amt; floater(sel, '+' + amt + ' ✚', 'heal'); AudioSys.heal();
+    sel.acted = true;
+  } else if (itemId === 'elixir') {
+    for (const k of Object.keys(sel.statuses))
+      if (!['shield','haste','stealth','regen'].includes(k)) delete sel.statuses[k];
+    applyStatus(sel, 'shield', 2, 12);
+    floater(sel, '✧ ' + L(item.name), 'heal'); AudioSys.buff();
+    sel.acted = true;
+  } else if (itemId === 'bomb') {
+    AudioSys.fire(); Render.shake = 6;
+    Render.burst(sel.x * TILE + TILE / 2, sel.y * TILE + TILE / 2, '#ff9a4d', 30, 3);
+    for (const e of aliveUnits(b, 'enemy').filter(u => manhattan(u, sel) === 1)) {
+      const r = dealDamage(b, sel, e, 16);
+      floater(e, '-' + r.dmg + ' 💥', 'crit');
+      if (r.died) onUnitDeath(e, sel);
+    }
+    sel.acted = true;
+  } else if (itemId === 'tonic_item') {
+    applyStatus(sel, 'haste', 2);
+    sel.moved = false;
+    floater(sel, '➤ ' + L(item.name), 'heal'); AudioSys.buff();
+    saveGame(); selectUnit(sel); renderBattle();
+    toast(lang === 'zh' ? '可再次移动' : 'May move again');
+    return;
+  }
+  G.undoState = null;
+  saveGame();
+  await wait(220 / G.save.settings.anim);
+  afterHeroAction(sel);
+}
+
 function showPhaseBanner(text) {
   const el = $('#phase-banner');
   el.innerHTML = '<span>' + esc(text) + '</span>';
@@ -622,7 +742,8 @@ function renderBattle() {
     '<span class="objective-line">⚑ ' + esc(objectiveLabel()) + '</span>' +
     '<span class="chip blue">' + WEATHER[b.weather].icon + ' ' + L(WEATHER[b.weather].name) + '</span>' +
     '<span class="chip">⚔ ' + aliveUnits(b, 'player').filter(u => u.kind === 'hero').length +
-      ' vs ' + aliveUnits(b, 'enemy').length + '</span>';
+      ' vs ' + aliveUnits(b, 'enemy').length + '</span>' +
+    '<span class="chip gold">◉ ' + G.save.gold + '</span>';
   $('#battle-foot').innerHTML =
     '<button class="btn primary" id="btn-end-turn"' + (b.phase !== 'player' || G.busy ? ' disabled' : '') + '>' + T('endTurn') + '</button>' +
     '<button class="btn" id="btn-undo"' + (G.undoState && !G.busy ? '' : ' disabled') + '>' + T('undo') + '</button>' +
@@ -664,7 +785,9 @@ function unitCardHtml(u) {
     (name === 'shield' ? ' (' + st.amount + ')' : '') + '</span>').join('');
   return '<div class="unit-card' + (u.side === 'enemy' ? ' enemy-card' : '') + '">' +
     '<div class="uc-head"><div class="uc-badge" style="background:' + u.color + '">' + u.icon + '</div>' +
-    '<div><div class="uc-name">' + L(u.name) + (u.boss ? ' <span class="chip red">BOSS</span>' : '') + '</div>' +
+    '<div><div class="uc-name">' + L(u.name) + (u.boss ? ' <span class="chip red">BOSS</span>' : '') +
+    (u.promotion ? ' <span class="chip gold">★ ' + T('promotion') + '</span>' : '') +
+    (u.kind === 'npc' ? ' <span class="chip gold">♪ ' + (lang === 'zh' ? '护送对象' : 'ESCORT') + '</span>' : '') + '</div>' +
     '<div class="uc-sub">' + L(u.className) + ' · ' + T('level') + ' ' + u.level + ' · ' +
       terr.icon + ' ' + L(terr.name) +
       (terr.cover ? ' · ' + (lang === 'zh' ? '掩体' : 'cover') + ' ' + Math.round(terr.cover * 100) + '%' : '') +
@@ -683,6 +806,14 @@ function unitCardHtml(u) {
       .map(([k, v]) => '<div class="uc-stat"><div class="v">' + v + '</div><div class="k">' + k + '</div></div>').join('') +
     '</div>' +
     (statusChips ? '<div class="status-row">' + statusChips + '</div>' : '') +
+    (u.side === 'enemy' && u.intent
+      ? '<div class="intent-line">' + u.intent.icon + ' <b>' + T('intent') + ':</b> ' + esc(L(u.intent.text)) + '</div>' : '') +
+    (u.side === 'enemy' && u.skills && u.skills.length
+      ? '<div class="intent-line dim">' + u.skills.map(sk => {
+          const cd = u.cooldowns[sk.id] || 0;
+          return sk.icon + ' ' + L(sk.name) + (cd > 0 ? ' (' + T('cooldown') + ' ' + cd + ')' : ' ✓');
+        }).join(' · ') + '</div>' : '') +
+    (u.kind === 'npc' ? '<div class="intent-line">' + L(u.passive) + '</div>' : '') +
     '</div>';
 }
 function renderSidePanel() {
@@ -729,6 +860,32 @@ function renderSidePanel() {
       }).join('') + '</div>' +
       '<div style="font-size:12px;color:var(--dim);margin-top:9px">★ ' + L(sel.passive) + '</div></div>';
   }
+  // consumables for the selected hero
+  if (sel && sel.side === 'player' && sel.kind === 'hero' && !sel.acted && b.phase === 'player') {
+    const owned = SHOP_ITEMS.filter(i => (G.save.consumables[i.id] || 0) > 0);
+    if (owned.length) {
+      html += '<div class="unit-card items-card"><div style="font-weight:800;color:var(--gold)">' + T('items') + '</div>' +
+        '<div class="item-row">' + owned.map(i =>
+          '<button class="action-btn item-btn" data-item="' + i.id + '" title="' + esc(L(i.desc)) + '">' +
+          '<div class="ab-name">' + i.icon + ' ' + L(i.name) + ' ×' + G.save.consumables[i.id] + '</div></button>').join('') +
+        '</div></div>';
+    }
+  }
+  // objective & incoming-threat summary (compact, one card)
+  {
+    const threats = aliveUnits(b, 'enemy').filter(u => u.intent &&
+      (u.intent.kind === 'attack' || u.intent.kind === 'skill'));
+    const npc = b.units.find(u => u.uid === b.escortUid);
+    const npcFull = npc ? T('escort').replace('{name}', L(npc.name)) : objectiveLabel();
+    html += '<div class="unit-card objective-card"><b>⚑ ' + T('objective') + '</b> ' + esc(npcFull) +
+      (npc && npc.alive ? '<div class="obj-bar"><i style="width:' +
+        Math.round(npc.x / (BOARD_W - 1) * 100) + '%"></i></div>' : '') +
+      '<div class="intent-line dim">' + (lang === 'zh' ? '敌方意图：' : 'Enemy intent: ') +
+      (threats.length
+        ? threats.slice(0, 4).map(u => u.intent.icon + ' ' + L(u.name)).join(' · ') +
+          (threats.length > 4 ? ' +' + (threats.length - 4) : '')
+        : (lang === 'zh' ? '暂无直接威胁' : 'no direct threat yet')) + '</div></div>';
+  }
   // terrain of hovered/selected tile
   const focus = G.hover || (sel ? { x: sel.x, y: sel.y } : null);
   if (focus) {
@@ -765,6 +922,7 @@ function renderSidePanel() {
     toast(lang === 'zh' ? '点击红圈标记的敌人进行攻击' : 'Click a red-reticle enemy to attack');
     renderSidePanel();
   };
+  document.querySelectorAll('[data-item]').forEach(btn => btn.onclick = () => useItem(btn.dataset.item));
   document.querySelectorAll('[data-skill]').forEach(btn => btn.onclick = async () => {
     const s = sel.skills.find(x => x.id === btn.dataset.skill);
     if (!s) return;
@@ -839,6 +997,7 @@ function settleBattle() {
     gold = Math.round(gold * (b.difficulty === 'hard' ? 1.3 : b.difficulty === 'easy' ? 0.8 : 1));
     if (b.mode === 'arena') gold += 80;
     if (b.mode === 'daily') gold += 60;
+    if (b.objective === 'escort') { gold += 60; unlockAchievement('escort_win'); }
     G.save.gold += gold;
     G.save.stats.wins++;
     G.save.stats.kills += b.stats.kills;
@@ -913,17 +1072,23 @@ function settleBattle() {
       (victory && next ? '<button class="btn primary" id="res-next">' + T('nextStage') + ' ' + esc(L(next.name)) + '</button>' : '') +
       '<button class="btn" id="res-replay">' + T('replay') + '</button>' +
       '<button class="btn" id="res-campaign">' + T('toCampaign') + '</button>' +
+      '<button class="btn gold" id="res-shop">◉ ' + T('shop') + '</button>' +
       '<button class="btn" id="res-title">' + T('toTitle') + '</button>' +
     '</div>');
   const wire = (id, fn) => { const el = $(id); if (el) el.onclick = () => { closeModal(); fn(); }; };
   wire('#res-next', () => { G.campaignChapter = next.chapter; openDeploy(next, 'campaign'); });
   wire('#res-replay', () => openDeploy(G.deployStage, G.deployMode));
   wire('#res-campaign', () => goScreen('campaign'));
+  wire('#res-shop', () => goScreen('shop'));
   wire('#res-title', () => goScreen('title'));
-  if (levelUps.length) setTimeout(() => showLevelUps(levelUps), 900);
+  // level-up boons first, then promotion choices for heroes at level 3+
+  const promoQueue = heroes.filter(h => h.alive).map(h => h.classId)
+    .filter(id => !G.save.heroes[id].promotion && G.save.heroes[id].level >= PROMOTE_LEVEL);
+  if (levelUps.length) setTimeout(() => showLevelUps(levelUps, promoQueue), 900);
+  else if (promoQueue.length && victory) setTimeout(() => showPromotions(promoQueue), 900);
 }
-function showLevelUps(queue) {
-  if (!queue.length) return;
+function showLevelUps(queue, promoQueue) {
+  if (!queue.length) { if (promoQueue && promoQueue.length) showPromotions(promoQueue); return; }
   const classId = queue[0];
   const c = CLASS_BY_ID[classId];
   const prog = G.save.heroes[classId];
@@ -950,9 +1115,120 @@ function showLevelUps(queue) {
     if (next) wire('#res-next', () => { G.campaignChapter = next.chapter; openDeploy(next, 'campaign'); });
     wire('#res-replay', () => openDeploy(G.deployStage, G.deployMode));
     wire('#res-campaign', () => goScreen('campaign'));
+    wire('#res-shop', () => goScreen('shop'));
     wire('#res-title', () => goScreen('title'));
-    showLevelUps(queue.slice(1));
+    if (G.screen === 'shop') renderShop();
+    showLevelUps(queue.slice(1), promoQueue);
   });
+}
+
+/* ================= promotion & shop economy ================= */
+function showPromotions(queue) {
+  if (!queue || !queue.length) return;
+  const classId = queue[0];
+  const c = CLASS_BY_ID[classId];
+  const prog = G.save.heroes[classId];
+  if (prog.promotion || prog.level < PROMOTE_LEVEL) { showPromotions(queue.slice(1)); return; }
+  const lang = G.save.settings.lang;
+  AudioSys.levelup();
+  const prevModal = $('#modal-root').innerHTML;
+  const modText = mods => Object.entries(mods).filter(([, v]) => v)
+    .map(([k, v]) => k.toUpperCase() + ' +' + (k === 'crit' || k === 'hit' ? Math.round(v * 100) + '%' : v)).join(' · ');
+  showModal('<h2>★ ' + T('promotion') + '</h2>' +
+    '<div style="text-align:center;color:var(--muted)">' + c.icon + ' ' + L(c.hero) + ' · ' +
+    T('level') + ' ' + prog.level + '<br>' +
+    (lang === 'zh' ? '选择一条专精分支（不可更改）：获得属性加成与第五个标志技能。'
+                   : 'Choose a specialisation (permanent): stat bonuses and a fifth signature skill.') + '</div>' +
+    '<div class="promo-choices">' + PROMOTIONS[classId].map((pr, i) =>
+      '<button class="levelup-card promo-card" data-promo="' + i + '">' +
+      '<div class="lc-icon">' + pr.icon + '</div><div class="lc-name">' + L(pr.name) + '</div>' +
+      '<div class="lc-desc">' + L(pr.desc) + '</div>' +
+      '<div class="promo-mods">' + modText(pr.mods) + '</div>' +
+      '<div class="lc-desc">' + pr.skill.icon + ' <b>' + L(pr.skill.name) + '</b> — ' + L(pr.skill.desc) + '</div></button>').join('') +
+    '</div><div class="modal-actions"><button class="btn" id="promo-later">' +
+    (lang === 'zh' ? '稍后再说' : 'Decide later') + '</button></div>');
+  const restore = () => {
+    $('#modal-root').innerHTML = prevModal;
+    const next = G.battle && G.battle.stageId ? STAGES[STAGES.indexOf(STAGE_BY_ID[G.battle.stageId]) + 1] : null;
+    const wire = (id, fn) => { const el = $(id); if (el) el.onclick = () => { closeModal(); fn(); }; };
+    if (next && G.battle.result === 'victory')
+      wire('#res-next', () => { G.campaignChapter = next.chapter; openDeploy(next, 'campaign'); });
+    wire('#res-replay', () => openDeploy(G.deployStage, G.deployMode));
+    wire('#res-campaign', () => goScreen('campaign'));
+    wire('#res-shop', () => goScreen('shop'));
+    wire('#res-title', () => goScreen('title'));
+    if (G.screen === 'deploy') renderDeploy();
+    if (G.screen === 'shop') renderShop();
+  };
+  document.querySelectorAll('[data-promo]').forEach(btn => btn.onclick = () => {
+    const pr = PROMOTIONS[classId][+btn.dataset.promo];
+    prog.promotion = pr.id;
+    saveGame();
+    unlockAchievement('promoted');
+    toast('★ ' + L(c.hero) + ' → ' + L(pr.name));
+    AudioSys.buff();
+    restore();
+    showPromotions(queue.slice(1));
+  });
+  const later = $('#promo-later');
+  if (later) later.onclick = () => { restore(); showPromotions(queue.slice(1)); };
+}
+function spendGold(amount) {
+  if (G.save.gold < amount) { toast('◉ ' + T('notEnoughGold')); AudioSys.miss(); return false; }
+  G.save.gold -= amount;
+  return true;
+}
+function notePurchase() {
+  G.save.stats.purchases = (G.save.stats.purchases || 0) + 1;
+  if (G.save.stats.purchases >= 5) unlockAchievement('shopper');
+  if (G.save.gold >= 500) unlockAchievement('rich');
+  saveGame(); renderTopbar();
+}
+function buyConsumable(itemId) {
+  const item = SHOP_ITEM_BY_ID[itemId];
+  if (!item || !spendGold(item.price)) return;
+  G.save.consumables[itemId] = (G.save.consumables[itemId] || 0) + 1;
+  AudioSys.coin(); notePurchase();
+  toast(item.icon + ' ' + L(item.name) + ' ×' + G.save.consumables[itemId]);
+  renderShop();
+}
+function buyEquipment(itemId) {
+  const item = EQUIP_BY_ID[itemId];
+  if (!item || G.save.inventory.includes(itemId) || !spendGold(EQUIP_PRICE[item.rarity])) return;
+  G.save.inventory.push(itemId);
+  AudioSys.coin(); notePurchase();
+  toast(item.icon + ' ' + L(item.name));
+  renderShop();
+}
+function sellEquipment(itemId) {
+  const item = EQUIP_BY_ID[itemId];
+  if (!item || !G.save.inventory.includes(itemId)) return;
+  const worn = CLASSES.some(c => Object.values(G.save.heroes[c.id].equip).includes(itemId));
+  if (worn) { toast(G.save.settings.lang === 'zh' ? '已装备的物品不能出售，先在编成界面卸下' : 'Equipped gear cannot be sold — unequip it on the deploy screen first'); return; }
+  G.save.inventory = G.save.inventory.filter(id => id !== itemId);
+  const price = Math.floor(EQUIP_PRICE[item.rarity] / 2);
+  G.save.gold += price;
+  AudioSys.coin(); saveGame(); renderTopbar();
+  toast('◉ +' + price + ' ' + T('gold'));
+  renderShop();
+}
+function buyTraining(classId) {
+  if (!spendGold(TRAINING_PRICE)) return;
+  const prog = G.save.heroes[classId];
+  prog.xp += TRAINING_XP;
+  const levelUps = [];
+  while (prog.xp >= prog.level * 60 && prog.level < 10) {
+    prog.xp -= prog.level * 60;
+    prog.level++;
+    levelUps.push(classId);
+    if (prog.level >= 5) unlockAchievement('level_5');
+  }
+  AudioSys.coin(); notePurchase();
+  toast('✦ ' + L(CLASS_BY_ID[classId].hero) + ' +' + TRAINING_XP + ' XP');
+  renderShop();
+  const promoQueue = !prog.promotion && prog.level >= PROMOTE_LEVEL ? [classId] : [];
+  if (levelUps.length) setTimeout(() => showLevelUps(levelUps, promoQueue), 350);
+  else if (promoQueue.length) setTimeout(() => showPromotions(promoQueue), 350);
 }
 
 /* ================= shot seeds (deterministic screenshots) ================= */
@@ -964,16 +1240,20 @@ function setupShot(shot) {
     // show a mid-progress campaign
     for (const s of STAGES.slice(0, 7)) G.save.cleared[s.id] = 2 + (s.num % 2);
     G.campaignChapter = 2; G.campaignStage = 'c2s3';
+    G.save.gold = 340;
     goScreen('campaign');
     return;
   }
   // battle / skill: staged mid-battle on chapter 1 stage 3 map
   const stage = STAGE_BY_ID['c1s3'];
   G.deployStage = stage; G.deployMode = 'campaign'; G.squad = squad;
+  G.save.gold = 340;
+  G.save.heroes.knight.level = 4; G.save.heroes.knight.promotion = 'paladin';
   G.battle = createBattle({
     mode:'campaign', stageId: stage.id, theme:'plains', seed: stage.seed,
     title:{ en:'1-3 · Bridge of Spears', zh:'1-3 · 长矛之桥' },
-    objective:'rout', weather:'rain', difficulty:'normal',
+    objective:'escort', weather:'rain', difficulty:'normal',
+    escort: STAGE_BY_ID['c1s2'].escort,
     squad, foes: stage.foes, scale: 1.05, save: G.save,
   });
   const b = G.battle;
@@ -994,10 +1274,13 @@ function setupShot(shot) {
   if (orc) { orc.hp -= 14; applyStatus(orc, 'marked', 2); }
   const gob = b.units.find(u => u.enemyId === 'goblin');
   if (gob) applyStatus(gob, 'burn', 2);
+  const npc = b.units.find(u => u.kind === 'npc');
+  if (npc) { npc.x = 4; npc.y = 4; }
+  refreshIntents(b);
   goScreen('battle');
   logLine('— ' + T('turn') + ' 4 —', 'lg-turn');
   logLine(L(byClass('archer').name) + ' → ' + L(orc.name) + ' · -11');
-  logLine('⚑ ' + T('rout'));
+  logLine('♪ ' + objectiveLabel(), 'lg-good');
   if (shot === 'skill') {
     const mage = byClass('mage');
     // move mage into fireball range of a cluster

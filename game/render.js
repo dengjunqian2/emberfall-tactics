@@ -60,6 +60,19 @@ const Render = {
         ctx.fillText(battle.captureProgress + '/3', cx, cy + TILE / 2 - 5);
       }
     }
+    // escort exit gate
+    for (const row of battle.tiles) for (const t of row) if (t.exit) {
+      const cx = t.x * TILE + TILE / 2, cy = t.y * TILE + TILE / 2;
+      const pulse = 0.55 + Math.sin(this.time * 3.6) * 0.3;
+      ctx.fillStyle = 'rgba(92,184,92,' + (pulse * 0.5) + ')';
+      ctx.fillRect(t.x * TILE + 1, t.y * TILE + 1, TILE - 2, TILE - 2);
+      ctx.strokeStyle = 'rgba(143,227,143,' + pulse + ')'; ctx.lineWidth = 3;
+      ctx.strokeRect(t.x * TILE + 3, t.y * TILE + 3, TILE - 6, TILE - 6);
+      ctx.fillStyle = '#dff5d8'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center';
+      ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 3;
+      ctx.fillText('➤', cx, cy + 7);
+      ctx.shadowBlur = 0;
+    }
     // movement range
     if (view.moveRange) {
       for (const node of view.moveRange.values()) {
@@ -294,8 +307,12 @@ const Render = {
       ctx.strokeStyle = '#ffd94d'; ctx.lineWidth = 3.5;
       ctx.beginPath(); ctx.ellipse(px, py + 18, 23 + Math.sin(this.time * 4) * 2, 9, 0, 0, Math.PI * 2); ctx.stroke();
     }
-    // side ring
-    ctx.strokeStyle = u.side === 'player' ? '#6ab0f5' : '#f56a5a';
+    // side ring (escort NPC gets a pulsing gold ring)
+    ctx.strokeStyle = u.kind === 'npc' ? '#ffd94d' : u.side === 'player' ? '#6ab0f5' : '#f56a5a';
+    if (u.kind === 'npc') {
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(px, py + 18, 22 + Math.sin(this.time * 4) * 2, 9, 0, 0, Math.PI * 2); ctx.stroke();
+    }
     ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.ellipse(px, py + 18, 19, 7.5, 0, 0, Math.PI * 2); ctx.stroke();
     // body: hooded token with class colour
@@ -342,6 +359,32 @@ const Render = {
     }
     ctx.fillStyle = '#fff'; ctx.font = 'bold 9.5px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(u.hp + '', px, by + 6.5);
+    // intent bubble above enemies (what it plans to do next)
+    if (u.side === 'enemy' && u.intent && battle.phase === 'player' && !view.hideIntent) {
+      const label = u.intent.icon;
+      ctx.font = 'bold 12px sans-serif';
+      const w = Math.max(20, ctx.measureText(label).width + 10);
+      const bx2 = px - w / 2, by2 = py - 44;
+      ctx.fillStyle = u.intent.kind === 'skill' ? 'rgba(74,45,110,0.92)'
+        : u.intent.kind === 'attack' ? 'rgba(122,46,42,0.92)' : 'rgba(20,14,9,0.88)';
+      ctx.strokeStyle = u.intent.kind === 'skill' ? '#cdb2ee' : 'rgba(255,255,255,0.35)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx2, by2, w, 17, 8); else ctx.rect(bx2, by2, w, 17);
+      ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(px - 4, by2 + 17); ctx.lineTo(px + 4, by2 + 17); ctx.lineTo(px, by2 + 22);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+      ctx.fillText(label, px, by2 + 13);
+    }
+    // promotion star pip
+    if (u.promotion) {
+      ctx.fillStyle = '#ffd94d'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+      ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 3;
+      ctx.fillText('★', px + 17, py - 13);
+      ctx.shadowBlur = 0;
+    }
   },
 
   drawWeather(ctx, weather, W, H) {
@@ -383,12 +426,18 @@ const Render = {
         squad:['knight','sword','archer','mage','cleric','rogue'],
         foes:['orc','goblin','cultist','wolfrider','skeleton','gargoyle'], save:null,
       });
-      // spread the demo units across the field
-      const pos = [[3,3],[4,5],[3,7],[2,5],[2,8],[5,4],[9,3],[10,5],[9,7],[11,4],[10,8],[8,5]];
+      // Demo units live in the vertically visible band (rows 3–7): the
+      // backdrop is cover-fitted, so rows near the top/bottom edge are
+      // cropped — nothing important may stand there.
+      const pos = [[2,3],[3,5],[2,7],[1,4],[1,6],[4,4],[11,3],[10,5],[11,7],[12,4],[12,6],[9,4]];
       this._titleBattle.units.forEach((u, i) => { if (pos[i]) { u.x = pos[i][0]; u.y = pos[i][1]; } });
+      this._titleBattle.tiles.flat().forEach(t => { t.objective = false; });
+      refreshIntents(this._titleBattle);
     }
     const b = this._titleBattle;
     ctx.save();
+    // cover-fit, but bias the crop so the visible band is rows ~2.4–8.6
+    // and fade both edges into the page background (no hard cut tiles)
     const scale = Math.max(w / (BOARD_W * TILE), h / (BOARD_H * TILE));
     ctx.translate((w - BOARD_W * TILE * scale) / 2, (h - BOARD_H * TILE * scale) / 2);
     ctx.scale(scale, scale);
@@ -397,8 +446,23 @@ const Render = {
       const u = b.units[(Math.random() * b.units.length) | 0];
       this.burst(u.x * TILE + TILE / 2, u.y * TILE + 20, u.side === 'player' ? '#ffd94d' : '#ff8a5f', 7, 1.4);
     }
-    this.drawBoard(ctx, b, { showGrid:false });
+    this.drawBoard(ctx, b, { showGrid:false, hideIntent:true });
     ctx.restore();
+    // edge fades: cropped terrain dissolves into the dark frame instead
+    // of ending in a hard horizontal cut
+    for (const [y0, y1] of [[0, 74], [h, h - 84]]) {
+      const g = ctx.createLinearGradient(0, y0, 0, y1);
+      g.addColorStop(0, 'rgba(16,11,7,0.96)');
+      g.addColorStop(1, 'rgba(16,11,7,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, Math.min(y0, y1), w, Math.abs(y1 - y0));
+    }
+    const side = ctx.createLinearGradient(0, 0, w, 0);
+    side.addColorStop(0, 'rgba(16,11,7,0.55)');
+    side.addColorStop(0.14, 'rgba(16,11,7,0)');
+    side.addColorStop(0.86, 'rgba(16,11,7,0)');
+    side.addColorStop(1, 'rgba(16,11,7,0.55)');
+    ctx.fillStyle = side; ctx.fillRect(0, 0, w, h);
     // ember drift
     ctx.fillStyle = 'rgba(255,150,60,0.8)';
     for (let i = 0; i < 42; i++) {

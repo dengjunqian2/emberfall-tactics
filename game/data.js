@@ -229,22 +229,22 @@ function stage(ch, n, en, zh, objective, weather, foes, extra) {
 }
 const STAGES = [
   stage(1,1,'Ashes on the Road','路上的灰烬','rout','clear',['goblin','goblin','goblin','goblin','skelarcher'],{tutorial:true,brief:{en:'A goblin raiding party ambushes your column on the ford road.',zh:'一支哥布林劫掠队在渡口路上伏击了你的队伍。'}}),
-  stage(1,2,'The Village Bell','村庄的钟','capture','clear',['goblin','goblin','orc','skelarcher','goblin','wolfrider'],{brief:{en:'Hold the village square for 3 turns while the bell rings.',zh:'钟声响起时，守住村庄广场 3 回合。'}}),
+  stage(1,2,'The Village Bell','村庄的钟','escort','clear',['goblin','goblin','orc','skelarcher','goblin','wolfrider'],{escort:{name:{en:'Mira the Bellkeeper',zh:'守钟人米拉'},icon:'♪',color:'#c9a13c',hp:30},brief:{en:'Escort Mira the Bellkeeper to the green exit gate on the east edge. If she falls, the village falls silent — and so do you.',zh:'护送守钟人米拉抵达东侧绿色出口。若她倒下，村庄将陷入寂静——你们也一样。'}}),
   stage(1,3,'Bridge of Spears','长矛之桥','rout','rain',['orc','orc','skelarcher','skelarcher','goblin','goblin','shaman'],{brief:{en:'Rain slicks the bridge. Break the warband holding it.',zh:'雨水打湿了桥面。击溃据守的战帮。'}}),
   stage(1,4,'Hold the Ford','守住渡口','hold','clear',['goblin','wolfrider','orc','wolfrider','goblin','skelarcher','orc'],{holdTurns:6,reinforce:3,brief:{en:'Survive 6 turns. Reinforcements arrive on turn 3.',zh:'坚守 6 回合。第 3 回合敌军增援抵达。'}}),
   stage(1,5,'Gorefang','血牙','boss','clear',['boss_gorefang','orc','orc','shaman','goblin','goblin'],{brief:{en:'Gorefang himself takes the field. Bring him down.',zh:'血牙亲自上阵。击倒他。'}}),
   stage(2,1,'Under Black Pines','黑松之下','rout','fog',['skeleton','skeleton','skelarcher','cultist','skeleton'],{brief:{en:'Fog swallows the pines. The dead do not need to see you.',zh:'雾气吞没松林。亡者不需要看见你。'}}),
   stage(2,2,'The Sunken Shrine','沉没神龛','capture','fog',['skeleton','cultist','cultist','gargoyle','skelarcher','skeleton'],{brief:{en:'Claim the shrine and hold it against the hollow choir.',zh:'占领神龛，抵御空洞合唱团。'}}),
-  stage(2,3,'Swamp of Bells','钟沼','rout','rain',['troll','cultist','skeleton','skeleton','shaman','wolfrider'],{brief:{en:'Bells ring under the swamp water. A troll nests here.',zh:'沼泽水下有钟声。一头巨魔在此筑巢。'}}),
+  stage(2,3,'Swamp of Bells','钟沼','escort','rain',['troll','cultist','skeleton','skeleton','shaman','wolfrider'],{escort:{name:{en:'Brother Anselm',zh:'安瑟伦修士'},icon:'✚',color:'#b8a13c',hp:34},brief:{en:'Bells ring under the swamp water. Escort Brother Anselm — the only one who can read the drowned liturgy — to the east exit.',zh:'沼泽水下有钟声。护送唯一能读懂溺亡礼文的安瑟伦修士抵达东侧出口。'}}),
   stage(2,4,'The Necromancer','死灵法师','boss','fog',['necromancer','skeleton','skeleton','skelarcher','cultist','gargoyle'],{brief:{en:'Cut the puppet strings: slay the necromancer.',zh:'斩断提线：杀死死灵法师。'}}),
   stage(2,5,'The Hollow Mother','空洞之母','boss','fog',['boss_mother','skeleton','skeleton','cultist','cultist','skelarcher'],{brief:{en:'She mothers the dead. Unmake her.',zh:'她孕育亡者。毁灭她。'}}),
   stage(3,1,'First Snow','初雪','rout','snow',['wolfrider','wolfrider','frostwraith','skelarcher','orc'],{brief:{en:'Snow slows every step but the wolves\'.',zh:'积雪拖慢每一步，除了狼。'}}),
-  stage(3,2,'The Frozen Lake','冰封之湖','rout','snow',['frostwraith','frostwraith','ballista','skeleton','skeleton','shaman'],{brief:{en:'Cross the ice under ballista fire.',zh:'在弩炮火力下穿过冰湖。'}}),
+  stage(3,2,'The Frozen Lake','冰封之湖','escort','snow',['frostwraith','frostwraith','ballista','skeleton','skeleton','shaman'],{escort:{name:{en:'Sledmaster Yuna',zh:'雪橇主尤娜'},icon:'➤',color:'#7da8b8',hp:36},brief:{en:'Escort Sledmaster Yuna and her supply sled across the ice to the east exit, under ballista fire.',zh:'在弩炮火力下，护送雪橇主尤娜与她的补给雪橇穿过冰湖，抵达东侧出口。'}}),
   stage(3,3,'Walls of the Pass','隘口之墙','capture','clear',['darkknight','ballista','skelarcher','skelarcher','orc','orc'],{brief:{en:'Take the gatehouse and hold the wall.',zh:'夺取门楼，守住城墙。'}}),
   stage(3,4,'Night of the Wraiths','怨灵之夜','hold','fog',['frostwraith','frostwraith','frostwraith','necromancer','skeleton','skeleton'],{holdTurns:6,reinforce:4,brief:{en:'Survive the night: 6 turns.',zh:'熬过这一夜：6 回合。'}}),
   stage(3,5,'Warden of the White Pass','白隘守望者','boss','snow',['boss_warden','darkknight','frostwraith','ballista','shaman'],{brief:{en:'The Warden has held this pass for a hundred winters.',zh:'守望者已在此守了一百个冬天。'}}),
   stage(4,1,'Ashfall','灰烬雨','rout','clear',['pyrofiend','pyrofiend','cultist','gargoyle','darkknight'],{brief:{en:'Ash falls like grey snow over the caldera road.',zh:'灰烬如灰雪般落在火山口路上。'}}),
-  stage(4,2,'The Forge Guard','锻炉卫队','rout','clear',['darkknight','darkknight','pyrofiend','ballista','shaman','troll'],{brief:{en:'Break the forge guard before the gates close.',zh:'在城门关闭前击溃锻炉卫队。'}}),
+  stage(4,2,'The Forge Guard','锻炉卫队','escort','clear',['darkknight','darkknight','pyrofiend','ballista','shaman','troll'],{escort:{name:{en:'Smith-Queen Vara',zh:'锻造女王瓦拉'},icon:'♟',color:'#e06a2c',hp:40},brief:{en:'Escort Smith-Queen Vara — she alone can unmake the Ember Crown — through the forge guard to the east exit.',zh:'护送唯一能拆解余烬王冠的锻造女王瓦拉，穿过锻炉卫队抵达东侧出口。'}}),
   stage(4,3,'Rivers of Fire','火焰之河','capture','clear',['pyrofiend','gargoyle','gargoyle','cultist','cultist','darkknight'],{brief:{en:'Seize the obsidian shrine across the lava.',zh:'夺取熔岩对岸的黑曜石神龛。'}}),
   stage(4,4,'The Last Muster','最后集结','hold','clear',['darkknight','troll','pyrofiend','necromancer','gargoyle','ballista'],{holdTurns:6,reinforce:3,brief:{en:'Hold the courtyard. The King is watching.',zh:'守住庭院。国王在看着。'}}),
   stage(4,5,'The Ember King','余烬之王','boss','clear',['boss_emberking','darkknight','pyrofiend','cultist','shaman'],{brief:{en:'End the reign of ash.',zh:'终结灰烬的统治。'}}),
@@ -258,7 +258,128 @@ const WEATHER = {
   snow: { icon:'❄', name:{en:'Snow',zh:'雪'}, hitMod:-0.06 },
 };
 
-/* ================= achievements (18) ================= */
+/* ================= promotions / specialisations =================
+   At level 3 a hero may promote once, choosing one of two branches for
+   their class: permanent stat mods, a fifth signature skill, and a new
+   title shown on the deploy screen, codex and battle card.            */
+const PROMOTE_LEVEL = 3;
+const PROMOTIONS = {
+  knight: [
+    { id:'paladin', icon:'☀', name:{en:'Dawn Paladin',zh:'黎明圣骑士'}, mods:{hp:10,def:2,atk:1},
+      desc:{en:'A shield that also heals: radiant, immovable, kind.',zh:'既是盾也是光：辉煌、不可撼动、仁慈。'},
+      skill:skill('dawnnova','☀','Dawn Nova','黎明新星',4,0,'circle','heal',14,{radius:1,desc:{en:'Heal self and adjacent allies for 14.',zh:'治疗自己与相邻友军 14 点。'}}) },
+    { id:'juggernaut', icon:'♜', name:{en:'Iron Juggernaut',zh:'钢铁碾压者'}, mods:{hp:16,def:3,mov:-0,atk:2},
+      desc:{en:'Trades grace for mass. The line does not bend; it breaks the other way.',zh:'以优雅换质量。防线不弯曲——它向另一边碾碎。'},
+      skill:skill('earthshatter','♜','Earthshatter','裂地重击',4,0,'circle','damage',1.1,{radius:1,status:'stun',statusTurns:1,desc:{en:'110% damage to adjacent enemies and stuns them.',zh:'对相邻敌人造成 110% 伤害并眩晕。'}}) },
+  ],
+  sword: [
+    { id:'duelist', icon:'⚔', name:{en:'Ember Duelist',zh:'余烬决斗家'}, mods:{atk:3,crit:0.08,hit:0.04},
+      desc:{en:'One opponent, one heartbeat, one cut.',zh:'一个对手，一次心跳，一剑。'},
+      skill:skill('heartseeker','✦','Heartseeker','穿心剑',4,1,'single','damage',1.7,{hitBonus:0.15,desc:{en:'170% damage with +15% hit chance.',zh:'170% 伤害，命中 +15%。'}}) },
+    { id:'warden_blade', icon:'◎', name:{en:'Whirlwind Warden',zh:'旋风守望者'}, mods:{hp:10,def:2,mov:1},
+      desc:{en:'A moving wall of steel that holds any doorway.',zh:'一堵移动的钢铁之墙，守住任何门户。'},
+      skill:skill('bladestorm','◎','Bladestorm','剑刃风暴',4,0,'circle','damage',1.15,{radius:1,status:'bleed',statusTurns:2,desc:{en:'115% damage to adjacent enemies; causes bleeding.',zh:'对相邻敌人造成 115% 伤害并造成流血。'}}) },
+  ],
+  archer: [
+    { id:'sharpshooter', icon:'◎', name:{en:'Sharpshooter',zh:'神射手'}, mods:{atk:3,hit:0.06,crit:0.06},
+      desc:{en:'Counts breaths between heartbeats at two hundred paces.',zh:'在两百步外数着心跳之间的呼吸。'},
+      skill:skill('piercingarrow','➶','Piercing Arrow','贯穿箭',3,5,'single','damage',1.45,{hitBonus:0.2,desc:{en:'145% damage at range 5 with +20% hit chance.',zh:'射程 5，145% 伤害，命中 +20%。'}}) },
+    { id:'trapper', icon:'⚓', name:{en:'Thorn Trapper',zh:'荆棘猎手'}, mods:{hp:8,mov:1,def:1},
+      desc:{en:'The forest itself fights beside her.',zh:'森林本身与她并肩作战。'},
+      skill:skill('thornsnare','⚓','Thorn Snare','荆棘陷阱',3,3,'circle','damage',0.7,{radius:1,status:'freeze',statusTurns:1,desc:{en:'70% damage in a small circle and roots enemies.',zh:'小范围 70% 伤害并定身敌人。'}}) },
+  ],
+  mage: [
+    { id:'archmage', icon:'☄', name:{en:'Ember Archmage',zh:'余烬大法师'}, mods:{atk:4,hp:6},
+      desc:{en:'The caldera answers when she raises her hand.',zh:'她抬手时，火山口便会回应。'},
+      skill:skill('cataclysm','☄','Cataclysm','天崩',5,4,'circle','damage',1.35,{radius:2,status:'burn',statusTurns:2,desc:{en:'135% fire damage over a wide circle; burns.',zh:'大范围 135% 火焰伤害并燃烧。'}}) },
+    { id:'frostsage', icon:'❄', name:{en:'Frost Sage',zh:'寒霜贤者'}, mods:{atk:2,def:2,hp:10,hit:0.05},
+      desc:{en:'Winter, studied and weaponised.',zh:'被研究透彻并武器化的冬天。'},
+      skill:skill('glacialprison','❄','Glacial Prison','冰川囚笼',4,3,'circle','damage',0.95,{radius:1,status:'freeze',statusTurns:1,desc:{en:'95% damage in a small circle and freezes.',zh:'小范围 95% 伤害并冰冻。'}}) },
+  ],
+  cleric: [
+    { id:'saint', icon:'✚', name:{en:'Living Saint',zh:'在世圣者'}, mods:{hp:12,def:2,atk:1},
+      desc:{en:'Death has started asking her permission.',zh:'死亡已经开始征求她的许可。'},
+      skill:skill('miracle','☀','Miracle','神迹',5,0,'circle','heal',22,{radius:2,desc:{en:'Heal all allies within 2 tiles for 22.',zh:'治疗 2 格内所有友军 22 点。'}}) },
+    { id:'inquisitor', icon:'⚡', name:{en:'Ash Inquisitor',zh:'灰烬审判官'}, mods:{atk:4,hp:6,crit:0.05},
+      desc:{en:'Mercy for the living. None for what crawls back.',zh:'对生者仁慈。对爬回来的东西，毫不留情。'},
+      skill:skill('judgement','⚡','Judgement','审判',4,3,'circle','damage',1.2,{radius:1,desc:{en:'120% holy damage in a small circle.',zh:'小范围 120% 神圣伤害。'}}) },
+  ],
+  rogue: [
+    { id:'assassin', icon:'🗡', name:{en:'Veil Assassin',zh:'面纱刺客'}, mods:{atk:3,crit:0.10,mov:1},
+      desc:{en:'You will not see the second knife either.',zh:'第二把刀你也看不见。'},
+      skill:skill('deathmark','☠','Death Mark','死亡标记',4,1,'single','damage',1.55,{status:'marked',statusTurns:3,desc:{en:'155% damage and marks the target (+25% damage taken).',zh:'155% 伤害并标记目标（受到伤害 +25%）。'}}) },
+    { id:'scout', icon:'➤', name:{en:'Ghost Scout',zh:'幽灵斥候'}, mods:{hp:10,mov:1,hit:0.05,def:1},
+      desc:{en:'Maps the battlefield by walking through it unseen.',zh:'以无人察觉的方式走遍战场来绘制地图。'},
+      skill:skill('smokebomb','◐','Smoke Bomb','烟雾弹',3,0,'circle','buff',0,{radius:1,status:'stealth',statusTurns:2,desc:{en:'Self and adjacent allies enter stealth for 2 turns.',zh:'自己与相邻友军进入隐身 2 回合。'}}) },
+  ],
+  spear: [
+    { id:'dragoon', icon:'➤', name:{en:'Ember Dragoon',zh:'余烬龙骑兵'}, mods:{atk:3,mov:1,hp:8},
+      desc:{en:'Arrives like weather: suddenly, from above.',zh:'如天气般降临：突然地，从上方。'},
+      skill:skill('skylance','♆','Sky Lance','天枪',4,2,'single','damage',1.6,{desc:{en:'160% damage at reach 2.',zh:'2 格距离 160% 伤害。'}}) },
+    { id:'phalanx', icon:'🛡', name:{en:'Phalanx Captain',zh:'方阵队长'}, mods:{hp:14,def:3},
+      desc:{en:'One spear is a weapon. A held line is a wall.',zh:'一支枪是武器。一条守住的阵线是城墙。'},
+      skill:skill('shieldwall','🛡','Shield Wall','盾墙',4,0,'circle','buff',0,{radius:1,status:'shield',statusTurns:2,shieldAmt:16,desc:{en:'Shield self and adjacent allies for 16.',zh:'为自己与相邻友军提供 16 点护盾。'}}) },
+  ],
+  alchemist: [
+    { id:'bombardier', icon:'🔥', name:{en:'Bombardier',zh:'轰炸手'}, mods:{atk:4,hp:6},
+      desc:{en:'Every bottle is a small, angry sun.',zh:'每一只瓶子都是一颗愤怒的小太阳。'},
+      skill:skill('hellfire','🔥','Hellfire Flask','地狱火瓶',4,3,'circle','damage',1.25,{radius:1,status:'burn',statusTurns:2,desc:{en:'125% damage in a small circle; burns.',zh:'小范围 125% 伤害并燃烧。'}}) },
+    { id:'golemwright', icon:'♟', name:{en:'Golemwright',zh:'傀儡工匠'}, mods:{hp:12,def:2,atk:1},
+      desc:{en:'Builds friends who never sleep and rarely break.',zh:'制造从不睡觉、很少损坏的朋友。'},
+      skill:skill('overclock','⚗','Overclock Tonic','超频药剂',3,3,'ally','heal',14,{status:'haste',statusTurns:2,desc:{en:'Heal an ally 14 and grant haste.',zh:'治疗友军 14 点并给予加速。'}}) },
+  ],
+};
+function promotionOf(classId, promoId) {
+  return (PROMOTIONS[classId] || []).find(p => p.id === promoId) || null;
+}
+
+/* ================= enemy skills =================
+   Every enemy type (and each boss) has a named active skill with a
+   cooldown. The AI casts it when it scores well; the intent preview
+   above each enemy shows what it plans to do next.                    */
+function eskill(id, icon, en, zh, cd, range, shape, kind, power, extra) {
+  return Object.assign({ id, icon, name:{en,zh}, cd, range, shape, kind, power }, extra || {});
+}
+const ENEMY_SKILLS = {
+  goblin:      [eskill('gobstab','🗡','Cheap Shot','下三滥一刀',3,1,'single','damage',1.25,{status:'bleed',statusTurns:2,desc:{en:'125% damage and causes bleeding.',zh:'125% 伤害并造成流血。'}})],
+  skeleton:    [eskill('bonerattle','☠','Bone Rattle','骨骼咯咯作响',4,0,'self','buff',0,{status:'shield',statusTurns:2,shieldAmt:10,desc:{en:'Gain 10 shield.',zh:'获得 10 点护盾。'}})],
+  skelarcher:  [eskill('gravevolley','➶','Grave Volley','墓地齐射',3,3,'circle','damage',0.75,{radius:1,desc:{en:'75% damage in a small circle.',zh:'小范围 75% 伤害。'}})],
+  orc:         [eskill('orcrage','♜','Blood Rage','血怒',4,0,'self','buff',0,{status:'haste',statusTurns:2,selfShield:8,desc:{en:'Gain haste and 8 shield.',zh:'获得加速与 8 点护盾。'}})],
+  cultist:     [eskill('dreadwhisper','☾','Dread Whisper','恐惧低语',3,3,'single','damage',1.0,{status:'fear',statusTurns:2,desc:{en:'100% damage and fears the target.',zh:'100% 伤害并使目标恐惧。'}})],
+  gargoyle:    [eskill('stoneslam','♝','Stone Slam','石像重砸',3,1,'circle','damage',1.0,{radius:1,status:'stun',statusTurns:1,desc:{en:'100% damage to adjacent heroes; may stun.',zh:'对相邻英雄造成 100% 伤害并可能眩晕。'}})],
+  wolfrider:   [eskill('hamstring','♞','Hamstring','挑断脚筋',3,1,'single','damage',1.1,{status:'freeze',statusTurns:1,desc:{en:'110% damage and roots the target.',zh:'110% 伤害并定身目标。'}})],
+  ballista:    [eskill('piercingbolt','✛','Piercing Bolt','贯穿弩箭',4,5,'line','damage',1.35,{desc:{en:'135% damage in a line, range 5.',zh:'直线 135% 伤害，射程 5。'}})],
+  necromancer: [eskill('soulharvest','♰','Soul Harvest','灵魂收割',3,3,'single','damage',1.1,{drain:0.6,desc:{en:'110% damage; drains 60% of it as healing.',zh:'110% 伤害；吸取 60% 转化为治疗。'}})],
+  troll:       [eskill('trollsmash','♟','Troll Smash','巨魔重砸',3,1,'circle','damage',1.15,{radius:1,desc:{en:'115% damage to adjacent heroes.',zh:'对相邻英雄造成 115% 伤害。'}})],
+  frostwraith: [eskill('gravechill','❄','Grave Chill','墓寒',3,2,'single','damage',0.95,{status:'freeze',statusTurns:1,desc:{en:'95% damage and freezes the target.',zh:'95% 伤害并冰冻目标。'}})],
+  pyrofiend:   [eskill('immolate','🔥','Immolate','献祭之火',3,2,'circle','damage',1.0,{radius:1,status:'burn',statusTurns:2,desc:{en:'100% fire damage in a small circle; burns.',zh:'小范围 100% 火焰伤害并燃烧。'}})],
+  darkknight:  [eskill('doomstrike','♞','Doom Strike','末日打击',3,1,'single','damage',1.4,{desc:{en:'140% damage.',zh:'140% 伤害。'}})],
+  shaman:      [eskill('hexbolt','⚗','Hex Bolt','巫毒箭',3,3,'single','damage',0.85,{status:'poison',statusTurns:3,desc:{en:'85% damage and poisons the target.',zh:'85% 伤害并使目标中毒。'}}),
+                eskill('bloodmend','✚','Blood Mend','血疗',3,3,'ally','heal',16,{desc:{en:'Heal an ally for 16.',zh:'治疗一名盟友 16 点。'}})],
+  boss_gorefang:  [eskill('gorecharge','♜','Gore Charge','血牙冲锋',3,3,'line','damage',1.4,{status:'bleed',statusTurns:2,desc:{en:'140% damage in a line; causes bleeding.',zh:'直线 140% 伤害并造成流血。'}})],
+  boss_mother:    [eskill('hollowscream','☾','Hollow Scream','空洞尖啸',4,3,'circle','damage',0.9,{radius:1,status:'fear',statusTurns:2,desc:{en:'90% damage in a small circle; fears heroes.',zh:'小范围 90% 伤害并使英雄恐惧。'}})],
+  boss_warden:    [eskill('wintergrasp','❄','Winter Grasp','寒冬之握',3,2,'circle','damage',1.0,{radius:1,status:'freeze',statusTurns:1,desc:{en:'100% damage in a small circle; freezes heroes.',zh:'小范围 100% 伤害并冰冻英雄。'}})],
+  boss_emberking: [eskill('emberfall','♔','Emberfall','余烬坠落',4,4,'circle','damage',1.25,{radius:1,status:'burn',statusTurns:2,desc:{en:'125% fire damage in a small circle; burns.',zh:'小范围 125% 火焰伤害并燃烧。'}})],
+};
+
+/* ================= shop =================
+   Gold comes from victories, chests, endless waves and arena prizes.
+   The shop sells battle consumables, equipment, and training.        */
+const SHOP_ITEMS = [
+  { id:'potion', icon:'✚', price:30, name:{en:'Healing Draught',zh:'治疗药水'},
+    desc:{en:'In battle: restore 20 HP to the selected hero (uses its action).',zh:'战斗中：为选中英雄恢复 20 点生命（消耗其行动）。'} },
+  { id:'elixir', icon:'✧', price:45, name:{en:'Cleansing Elixir',zh:'净化灵药'},
+    desc:{en:'In battle: remove all debuffs from the selected hero and grant 12 shield.',zh:'战斗中：移除选中英雄全部负面状态并给予 12 点护盾。'} },
+  { id:'bomb', icon:'💥', price:55, name:{en:'Ember Bomb',zh:'余烬炸弹'},
+    desc:{en:'In battle: 16 damage to enemies around the selected hero.',zh:'战斗中：对选中英雄周围的敌人造成 16 点伤害。'} },
+  { id:'tonic_item', icon:'➤', price:35, name:{en:'Swift Tonic',zh:'疾行药剂'},
+    desc:{en:'In battle: the selected hero gains haste (+2 movement) and may move again.',zh:'战斗中：选中英雄获得加速（移动 +2）并可再次移动。'} },
+];
+const SHOP_ITEM_BY_ID = {}; SHOP_ITEMS.forEach(i => SHOP_ITEM_BY_ID[i.id] = i);
+const EQUIP_PRICE = { common:80, rare:160, epic:300 };
+const TRAINING_PRICE = 50, TRAINING_XP = 30;
+
+/* ================= achievements (21) ================= */
 const ACHIEVEMENTS = [
   { id:'first_win', icon:'🏆', name:{en:'First Victory',zh:'首胜'}, desc:{en:'Win any battle.',zh:'赢得任意一场战斗。'} },
   { id:'campaign_1', icon:'♜', name:{en:'Ford Held',zh:'渡口已守'}, desc:{en:'Clear Chapter I.',zh:'通关第一章。'} },
@@ -278,6 +399,9 @@ const ACHIEVEMENTS = [
   { id:'level_5', icon:'✦', name:{en:'Seasoned',zh:'身经百战'}, desc:{en:'Raise a hero to level 5.',zh:'将一名英雄升至 5 级。'} },
   { id:'crit_10', icon:'💥', name:{en:'Critical Mass',zh:'暴击如潮'}, desc:{en:'Land 10 critical hits.',zh:'打出 10 次暴击。'} },
   { id:'rich', icon:'◉', name:{en:'War Chest',zh:'军饷充足'}, desc:{en:'Hold 500 gold at once.',zh:'同时持有 500 金币。'} },
+  { id:'escort_win', icon:'♪', name:{en:'Safe Passage',zh:'平安护送'}, desc:{en:'Win an escort objective.',zh:'赢得一场护送目标战斗。'} },
+  { id:'promoted', icon:'★', name:{en:'New Title',zh:'新头衔'}, desc:{en:'Promote a hero to a specialisation.',zh:'将一名英雄转职为专精分支。'} },
+  { id:'shopper', icon:'◉', name:{en:'Quartermaster',zh:'军需官'}, desc:{en:'Buy 5 things from the shop.',zh:'在商店购买 5 件物品。'} },
 ];
 
 /* ================= level-up choices ================= */
@@ -300,6 +424,9 @@ const STR = {
     back:'← Back', endTurn:'End Turn ⏭', undo:'↩ Undo Move', wait:'Wait', attack:'Attack', skills:'Skills',
     playerPhase:'Your Phase', enemyPhase:'Enemy Phase', turn:'Turn', objective:'Objective',
     rout:'Defeat all enemies', boss:'Defeat the commander', hold:'Survive {n} turns', capture:'Hold the marked point for 3 turns',
+    escort:'Escort {name} to the green exit gate — if they fall, you lose', shop:'Shop 商店', promote:'Promote', promotion:'Promotion',
+    intent:'Intent', items:'Items', buy:'Buy', sell:'Sell', owned:'Owned', equipped:'Equipped', training:'Training',
+    notEnoughGold:'Not enough gold', escortSafe:'reached the exit safely!',
     victory:'VICTORY', defeat:'DEFEAT', turnsUsed:'Turns', kills:'Kills', mvp:'MVP', goldEarned:'Gold', xpEarned:'XP',
     nextStage:'Next Stage ▶', replay:'Replay', toCampaign:'Campaign Map', toTitle:'Title Screen',
     selectHeroes:'Choose up to 6 heroes', selected:'selected', briefing:'Briefing', enemiesSeen:'Enemy Forces',
@@ -326,6 +453,9 @@ const STR = {
     back:'← 返回', endTurn:'结束回合 ⏭', undo:'↩ 撤销移动', wait:'待机', attack:'攻击', skills:'技能',
     playerPhase:'我方阶段', enemyPhase:'敌方阶段', turn:'回合', objective:'目标',
     rout:'全歼敌军', boss:'击杀敌方指挥官', hold:'坚守 {n} 回合', capture:'占领标记据点 3 回合',
+    escort:'护送{name}抵达绿色出口——若其倒下则败北', shop:'商店 Shop', promote:'转职', promotion:'转职专精',
+    intent:'意图', items:'道具', buy:'购买', sell:'出售', owned:'已拥有', equipped:'已装备', training:'训练',
+    notEnoughGold:'金币不足', escortSafe:'已安全抵达出口！',
     victory:'胜利', defeat:'败北', turnsUsed:'回合数', kills:'击杀', mvp:'最佳', goldEarned:'金币', xpEarned:'经验',
     nextStage:'下一关 ▶', replay:'重打本关', toCampaign:'战役地图', toTitle:'标题画面',
     selectHeroes:'选择最多 6 名英雄', selected:'已选', briefing:'战前简报', enemiesSeen:'敌军构成',
